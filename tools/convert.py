@@ -145,8 +145,28 @@ class ModelLumina2(ModelTemplate):
         ("cap_embedder.1.weight", "context_refiner.0.attention.qkv.weight")
     ]
 
-arch_list = [ModelFlux, ModelSD3, ModelAura, ModelHiDream, CosmosPredict2, 
-             ModelLTXV, ModelHyVid, ModelWan, ModelSDXL, ModelSD1, ModelLumina2]
+class ModelTrellis2(ModelTemplate):
+    # Native ComfyUI TRELLIS2 / Pixal3D image-to-3D DiT (ComfyUI PR #14718).
+    # The checkpoint holds up to three sub-models sharing the same block layout:
+    #   img2shape / img2shape_512 (image->shape), structure_model (sparse
+    #   structure), and shape2txt (shape->texture, texture checkpoints only).
+    arch = "trellis2"
+    keys_detect = [
+        ("img2shape.t_embedder.mlp.0.weight",),  # shape + structure model
+        ("shape2txt.t_embedder.mlp.0.weight",),  # texture model (may ship alone)
+    ]
+    keys_hiprec = [
+        # Raw nn.Parameters used outside operations.Linear, so they are never
+        # dequantized on the fly and must be kept full precision:
+        #   * per-head qk RMSNorm gamma ([heads, head_dim], >1024 elems)
+        #   * the shared adaLN modulation table (share_mod=True blocks)
+        "_rms_norm.gamma",
+        ".modulation",
+    ]
+
+arch_list = [ModelFlux, ModelSD3, ModelAura, ModelHiDream, CosmosPredict2,
+             ModelLTXV, ModelHyVid, ModelWan, ModelSDXL, ModelSD1, ModelLumina2,
+             ModelTrellis2]
 
 def is_model_arch(model, state_dict):
     # check if model is correct
